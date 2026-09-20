@@ -234,19 +234,15 @@ ssh-wrapper --wrapper-help
 ## 开发与验证
 
 ```powershell
+go run build.go -vet -test     # fmt + vet + test, 然后编两个产物
 go test ./...
 go vet ./...
-go build -o build\ssh-wrapper.exe .
-go build -o build\scp-wrapper.exe .
 ```
 
-在 Windows 上检查 Linux 构建：
+在 Windows 上检查 Linux 构建（`-t` 可重复；不会覆盖本机产物，见上面的产物命名）：
 
 ```powershell
-$env:GOOS = "linux"
-$env:GOARCH = "amd64"
-go build -o build\ssh-wrapper-linux-amd64 .
-go build -o build\scp-wrapper-linux-amd64 .
+go run build.go -t linux/amd64
 ```
 
 无需连接服务器即可检查 OpenSSH 配置解析：
