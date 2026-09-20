@@ -37,6 +37,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -354,14 +355,7 @@ func realMain(targets, only stringList, dryRun, mkdir, skipELF bool) int {
 	wanted := binaries
 	if len(only) > 0 {
 		for _, name := range only {
-			found := false
-			for _, b := range binaries {
-				if b == name {
-					found = true
-					break
-				}
-			}
-			if !found {
+			if !slices.Contains(binaries, name) {
 				fail("-only %q 不是本仓库的产物; 可选: %s", name, strings.Join(binaries, " "))
 				return 2
 			}
