@@ -13,47 +13,30 @@
 
 ## 常用命令
 
-构建当前平台产物：
+构建与部署都是 `go run <文件>`，三个平台同一条命令：
 
-```powershell
-nu build.nu
+```bash
+go run build.go                    # 本机平台 → build/ (两个产物)
+go run build.go -t linux/amd64     # 交叉编译; -all = CI 那六个目标
+go run build.go -vet -test         # 构建前过 go vet / go test; -n 预演
+go run deploy.go                   # 装两个二进制到 /data/cmbin 与 ~/bin; -n 预演
+go test ./... && go vet ./...
 ```
 
-或：
+**构建与部署都只留这一份，别再加第二份。** `build.go` / `deploy.go` 带
+`//go:build ignore`(仓库根是 `package main`，没有这个 tag 会和 `main.go` 撞)，不进
+任何包，`go build ./...` 与 `go vet ./...` 不受影响；只用标准库，不引入 go 以外的
+运行时。老的 `build.sh` / `build.nu` 在 `backup/` 里，**不要复活**。
 
-```sh
-bash build.sh
-```
-
-两个脚本会构建 SSH/SCP 两个产物，并保留已有的
-`build/ssh-wrapper-config.toml`,只在该文件不存在时复制项目示例配置.修改构建
-流程时必须保持这一行为，避免覆盖用户的真实服务器密码.
-
-格式化和测试：
-
-```powershell
-gofmt -w main.go main_test.go
-go test ./...
-go vet ./...
-```
-
-Windows 构建：
-
-```powershell
-go build -o build\ssh-wrapper.exe .
-go build -o build\scp-wrapper.exe .
-```
-
-Windows 上检查 Linux 构建：
-
-```powershell
-$env:GOOS = "linux"
-$env:GOARCH = "amd64"
-go build -o build\ssh-wrapper-linux-amd64 .
-go build -o build\scp-wrapper-linux-amd64 .
-```
-
-不要使用 `GOOS=linux go test` 直接执行交叉编译后的测试二进制。
+- `build.go` 会构建 SSH/SCP 两个产物(同一 package，按 argv[0] 区分)，并保留已有的
+  `build/ssh-wrapper-config.toml`，只在该文件不存在时复制项目示例配置(权限 600)。
+  **修改构建流程时必须保持这一行为**，避免覆盖用户的真实服务器密码。
+- `deploy.go` **只装两个二进制，不部署配置**：配置里是真实凭据，由人手维护在目标
+  目录或 `$SSH_WRAPPER_CONFIG`。部署前会验产物是 Linux x86-64 ELF —— `/data/cmbin`
+  是各 docker 共享目录，装错平台不会当场报错而是跟着分发出去。
+- 产物命名被 `deploy.go` 按字面依赖：裸名 `build/ssh-wrapper` 只给 `linux/amd64`，
+  `windows/amd64` 加 `.exe`，其余是 `build/ssh-wrapper-<goos>-<goarch>`。
+- 不要使用 `GOOS=linux go test` 直接执行交叉编译后的测试二进制。
 
 ## 代码结构与约束
 

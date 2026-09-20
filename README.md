@@ -32,23 +32,50 @@ VSCode 常用的 `ssh -V`、`ssh -G`、端口转发、远程命令，以及 SCP 
 
 要求 Go 1.23 或更高版本.
 
-使用 Nushell（Windows/Linux 均可）：
+构建脚本是 `build.go` —— 只用标准库的单文件,不需要先编译它,Linux/macOS/Windows
+同一条命令:
 
-```text
-nu build.nu
+```bash
+go run build.go                    # 本机平台 → build/
+go run build.go -t linux/amd64     # 交叉编译 (可重复 -t)
+go run build.go -all               # 六个发布目标 (与 CI 一致)
+go run build.go -vet -test         # 构建前过 go vet / go test
+go run build.go -n                 # 预演, 只打印要跑什么
 ```
 
-使用 Bash（Linux、WSL 或 Git Bash）：
+它执行 `go fmt ./...`,以 `CGO_ENABLED=0`、`-trimpath`、`-ldflags="-s -w"` 构建
+`ssh-wrapper` 和 `scp-wrapper` 两个产物到 `build/`(两者内容相同,程序按 argv[0]
+区分自己是 ssh 还是 scp 的包装).如果 `build/ssh-wrapper-config.toml` 不存在,
+会从项目示例创建一份(权限 600);**已有配置不会被覆盖** —— 真实地址与密码只写
+那一份,`build/` 不进 git.`-no-config` 可以跳过这一步.
 
-```sh
-bash build.sh
+产物命名:
+
+| 目标                         | 产物                                           |
+| ---------------------------- | ---------------------------------------------- |
+| `linux/amd64`                | `build/ssh-wrapper` (deploy.go 按这个名字读)   |
+| `windows/amd64`              | `build/ssh-wrapper.exe`                        |
+| 其余 (`darwin/*`, `*/arm64`) | `build/ssh-wrapper-<goos>-<goarch>[.exe]`      |
+
+旧的 `build.sh` / `build.nu` 已挪到 `backup/` 备用,不要复活 —— 同一套逻辑写两遍
+必然漂.
+
+## 部署到本机
+
+```bash
+go run deploy.go            # 装两个二进制到 /data/cmbin 与 ~/bin
+go run deploy.go -n         # 预演, 不写盘
+go run deploy.go -only ssh-wrapper       # 只装其中一个
+go run deploy.go -t /tmp/try -mkdir      # 换目标 (可重复给)
 ```
 
-脚本会执行 `go fmt ./...`,以 `CGO_ENABLED=0` 和 `-ldflags="-s -w"` 构建
-当前 Go 工具链对应平台的 `ssh-wrapper` 和 `scp-wrapper` 到 `build/`.WSL 中
-若只安装了 Windows `go.exe`,`build.sh` 会生成两个 `.exe` 文件.如果
-`build/ssh-wrapper-config.toml` 不存在,脚本会从项目示例创建一份；已有配置
-不会被覆盖.
+**deploy 只装两个二进制,不碰配置**: `ssh-wrapper-config.toml` 里是真实服务器地址
+与密码,由人手维护在目标目录(或用 `$SSH_WRAPPER_CONFIG` 指到别处).部署脚本
+覆盖它等于拿脱敏样例把凭据冲掉,而且不会有任何报错.
+
+它比 `cp` 多做三件事: 先验产物是不是 Linux x86-64 ELF(`/data/cmbin` 是各 docker
+共享的工具目录,装错平台会跟着分发出去);写入走临时文件 + 原子改名(目标正被
+执行时 `cp` 会 `ETXTBSY`);内容相同则不动(不无谓刷 mtime).
 
 也可以手动构建.Windows：
 
