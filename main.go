@@ -22,7 +22,7 @@ const (
 	configEnvName     = "SSH_WRAPPER_CONFIG"
 	modeEnvName       = "_SSH_WRAPPER_ASKPASS"
 	aliasEnvName      = "_SSH_WRAPPER_ALIAS"
-	version           = "ssh-wrapper 0.2.0"
+	version           = "ssh-wrapper 0.2.3"
 )
 
 type config struct {
