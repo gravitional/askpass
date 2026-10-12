@@ -19,7 +19,7 @@
 // `package main`, 否则这里的 main 会和 main.go 撞), 只在被显式 `go run build.go` 时才
 // 编译。只用标准库, 不新增依赖。
 //
-// 与 chmdply / synccase 仓库的 build.go 同一形状 (便于对着 diff), 但没有共享代码。
+// 与 chmdply / synctools 仓库的 build.go 同一形状 (便于对着 diff), 但没有共享代码。
 package main
 
 import (
