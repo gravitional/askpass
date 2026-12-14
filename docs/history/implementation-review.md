@@ -1,5 +1,6 @@
 # SSH/SCP wrapper 实现审阅记录
 
+> 历史记录。构建和验证请使用 [当前 README](../../README.md) 中的命令。
 本文记录 2026-08-12 为 `scp-wrapper`、TOML 配置改名及紧凑服务器表实现所做的
 代码审阅。审阅范围包括 OpenSSH 参数透传、SCP operand 解析、配置优先级、
 askpass 环境注入、Windows/Linux 差异和构建产物。
@@ -22,8 +23,8 @@ askpass 环境注入、Windows/Linux 差异和构建产物。
 触发示例：
 
 ```text
-ssh-wrapper -vp 2200 12.11061
-scp-wrapper -vP 2200 local.zip 12.11061:/tmp/
+ssh-wrapper -vp 2200 example-a
+scp-wrapper -vP 2200 local.zip example-a:/tmp/
 ```
 
 原解析器只检查短选项簇的第一个字符。`-vp` 中的 `p` 和 `-vP` 中的 `P` 都需要
@@ -39,8 +40,8 @@ scp-wrapper -vP 2200 local.zip 12.11061:/tmp/
 触发示例：
 
 ```text
-ssh-wrapper -- 12.11061 echo hello
-scp-wrapper -- local.zip 12.11061:/tmp/
+ssh-wrapper -- example-a echo hello
+scp-wrapper -- local.zip example-a:/tmp/
 ```
 
 `--` 表示选项结束。如果将 TOML 生成的 `-o HostName=...` 等参数插入 `--` 后，
@@ -79,7 +80,7 @@ SCP 使用 `host:path` 表示远端路径，但 Windows 盘符和 Unix 文件名
 ```text
 [2001:db8::1]:/tmp/a
 app@[2001:db8::1]:/tmp/a
-scp://app@12.11061:11061/tmp/a
+scp://app@example-a:11061/tmp/a
 ```
 
 简单地查找第一个冒号无法解析 IPv6；带用户名的 bracketed IPv6 还需要先跳过
@@ -95,8 +96,8 @@ scp://app@12.11061:11061/tmp/a
 触发示例：
 
 ```text
-scp-wrapper other@12.11061:/tmp/a .
-scp-wrapper scp://other@12.11061:2200/tmp/a .
+scp-wrapper other@example-a:/tmp/a .
+scp-wrapper scp://other@example-a:2200/tmp/a .
 ```
 
 按照 OpenSSH 命令行语义，operand 中显式提供的用户名和 URI 端口应优先于 TOML
@@ -112,8 +113,8 @@ TOML 默认值，仍保留 HostName 和其他认证选项。
 危险示例：
 
 ```text
-scp-wrapper 12.11061:/a 5.13001:/b
-scp-wrapper 12.11061:/a unconfigured:/b
+scp-wrapper example-a:/a example-b:/b
+scp-wrapper example-a:/a unconfigured:/b
 ```
 
 OpenSSH SCP 的 `-o HostName/Port/User` 对整条命令生效，不能为两个不同远端分别
@@ -181,14 +182,14 @@ ssh-wrapper-config.toml
 
 ```toml
 [servers]
-"12.11061" = { host = "10.0.255.12", port = 11061, user = "app", password = "change-me" }
+"example-a" = { host = "192.0.2.10", port = 11061, user = "app", password = "change-me" }
 ```
 
 需要详细注释或 `options` 时使用展开子表：
 
 ```toml
-[servers."12.11061"]
-host = "10.0.255.12"
+[servers."example-a"]
+host = "192.0.2.10"
 port = 11061
 user = "app"
 password = "change-me"
